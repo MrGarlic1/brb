@@ -23,11 +23,7 @@ from brbot.db.models import AnimangaDailyStats, AnimangaListEntry, Member, User
 from brbot.Shared.Users.repository import get_or_create_user
 from brbot.Shared.Members.repository import get_or_create_member
 from httpx import AsyncClient, ReadTimeout
-from discord import (
-    Embed,
-    Guild as DiscordGuild,
-    Member as DiscordMember,
-)
+from discord import Embed, Guild as DiscordGuild, Member as DiscordMember, NotFound
 
 logger = logging.getLogger(__name__)
 
@@ -258,7 +254,7 @@ class AnimangaStatService:
             return {}
 
         recent_leaderboard_timestamp = int(
-            (datetime.now(timezone.utc) - timedelta(days=1)).timestamp()
+            (datetime.now(timezone.utc) - timedelta(days=3)).timestamp()
         )
 
         async with httpx.AsyncClient() as client:
@@ -620,8 +616,15 @@ class AnimangaStatService:
         for i in range(min(len(daily_stats), len(placement_emojis))):
             pos = daily_stats[i]
             if i == 0:
-                member = await guild.fetch_member(pos.user_discord_id)
-                embed.set_thumbnail(url=member.display_avatar.url)
+                member = guild.get_member(pos.user_discord_id)
+                if member is None:
+                    try:
+                        member = await guild.fetch_member(pos.user_discord_id)
+                    except NotFound:
+                        member = None
+
+                if member is not None:
+                    embed.set_thumbnail(url=member.display_avatar.url)
 
             user_str = f"**{placement_emojis[placements[i]]}: <@{pos.user_discord_id}> ({pos.minutes_watched} minutes**)\n"
             manga_str = (
