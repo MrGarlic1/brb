@@ -254,7 +254,7 @@ class AnimangaStatService:
             return {}
 
         recent_leaderboard_timestamp = int(
-            (datetime.now(timezone.utc) - timedelta(days=3)).timestamp()
+            (datetime.now(timezone.utc) - timedelta(days=1)).timestamp()
         )
 
         async with httpx.AsyncClient() as client:
